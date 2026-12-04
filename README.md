@@ -113,5 +113,76 @@ repository link and the video link before the deadline.
 
 ## Your notes
 
-_Replace this with: how to run your assistant, what was hard and how you solved it, what you would improve with more
-time, and how you used AI tools._
+### Project Folder Structure (Day 1 & Day 2)
+
+```text
+AZ4C-CAMPUS-L4-hr-assistant-starter/
+├── assistant/
+│   ├── __init__.py          # Starter-pack export (`answer`)
+│   ├── qa.py                # Mandatory starter-pack contract (`handbook_path`, `load_handbook`, `answer`)
+│   ├── llm.py               # Starter-pack OpenAI-compatible client (reserved for Day 3 LLM synthesis)
+│   ├── document_loader.py   # PyPDF & Markdown loading + chapter/section/page extraction
+│   ├── chunker.py           # Fixed-size, section-level, and section-aware overlapping chunkers
+│   ├── embeddings.py        # Sentence-Transformer (`all-MiniLM-L6-v2`) embedding generation
+│   ├── vector_store.py      # FAISS `IndexFlatIP` persistence and cosine similarity search
+│   ├── tfidf_retriever.py   # TF-IDF sparse baseline retriever (Day 1 comparison & hybrid scoring)
+│   ├── retriever.py         # End-to-end semantic/hybrid retrieval with threshold & injection guards
+│   └── pdf_utils.py         # Helper to render Markdown handbooks to multi-page PDFs for testing
+├── data/
+│   ├── generate.py          # Starter-pack per-student handbook generator
+│   ├── handbook.md          # Generated handbook (untouched)
+│   └── sample_qa.json       # Generated sample QA checks (untouched)
+├── scripts/
+│   └── run_day1_experiments.py  # Reproducible Day 1 benchmark script for RESEARCH.md
+├── tests/
+│   ├── test_sample.py       # Official starter-pack sample tests
+│   ├── test_pipeline.py     # Day 2 unit & integration tests (PDF, chunking, FAISS, metadata, unknowns)
+│   └── eval_questions.json  # 28-question evaluation set for RESEARCH.md
+├── RESEARCH.md              # Day 1 research findings and measured benchmark tables
+├── pytest.ini               # Pytest configuration for Windows FAISS compatibility
+└── requirements.txt         # Python dependencies
+```
+
+### How to Set Up and Run (Windows + VS Code)
+
+1. **Open the folder in VS Code** (`File -> Open Folder... -> AZ4C-CAMPUS-L4-hr-assistant-starter`).
+2. **Create and activate a Python 3.10+ virtual environment** in the VS Code PowerShell terminal:
+   ```powershell
+   py -3 -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   ```
+   *(If PowerShell blocks script execution, run `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` once, or invoke `.venv\Scripts\python.exe` directly.)*
+3. **Select the interpreter in VS Code**: `Ctrl+Shift+P` -> `Python: Select Interpreter` -> choose `.venv\Scripts\python.exe`.
+4. **Install dependencies**:
+   ```powershell
+   python -m pip install --upgrade pip
+   pip install -r requirements.txt
+   ```
+5. **Run the Day 1 research benchmark**:
+   ```powershell
+   python scripts/run_day1_experiments.py
+   ```
+6. **Run the test suite**:
+   ```powershell
+   python -m pytest -v
+   ```
+7. **Query the Day 2 retrieval pipeline directly** (works on `.pdf` or `.md` handbooks):
+   ```powershell
+   python -c "from assistant import answer; print(answer('How many casual leaves do I get in a year?'))"
+   ```
+
+### What Was Hard and How I Solved It
+
+- **Extracting clean structure & page numbers from PDFs:** Plain PDF text lacks `#`/`##`/`###` Markdown markers, and numbered steps inside sections (e.g. `1. Open the HR portal...`) look similar to chapter headings (`1. Introduction`). I built a heading classifier in `assistant/document_loader.py` that skips Table of Contents blocks, distinguishes chapter titles from numbered list sentences, filters out bare chapter-intro blurbs, tracks per-line PDF page numbers across section splits, and tags Appendix A as `is_superseded=True`.
+- **Stopping out-of-scope guesses without false refusals:** Pure TF-IDF could not cleanly separate covered from uncovered questions (`0/5` rejected at threshold `0.12`; `6/23` false refusals at `0.16`). Measuring Sentence-Transformer cosine scores across the 28-question set revealed a clear margin between covered questions (min `0.4272`, mean `0.6499`) and uncovered questions (max `0.4102`, mean `0.3451`), allowing `score_threshold = 0.42` to reject `5/5` uncovered/trick questions with `0/23` false refusals.
+- **Disambiguating closely related sections:** Pure semantic search ranked `5.2 Working fully remotely for a time` slightly above `5.1 Hybrid work policy` for *"How many days a week can I work from home?"*. Combining the `0.42` semantic gate with hybrid lexical reranking (`0.75 * semantic + 0.25 * tfidf`) improved Top-1 section accuracy from `20/23` (`87.0%`) to `21/23` (`91.3%`) in retrieval and `22/23` (`95.7%`) end-to-end.
+- **Windows `faiss-cpu` + `pytest` FD capture collision:** On Python 3.13 Windows, pytest's default `--capture=fd` file-descriptor redirection triggered `0xc0000008` when loading `_swigfaiss` during test collection. Setting `addopts = --capture=sys` in `pytest.ini` resolves it cleanly so `python -m pytest` passes without extra flags.
+
+### What I Would Improve Next
+
+- Expand handbook-specific abbreviations parsed dynamically from `Appendix B` (e.g., `WFH` -> `work from home`) to fix the one remaining miss (`q21`).
+- Connect Day 3 grounded LLM answer generation (`assistant/llm.py`) and a Streamlit UI on top of this Day 2 retrieval pipeline.
+
+### AI-Use Note
+
+An AI coding assistant was used to help architect the modular Day 2 retrieval pipeline, write the Day 1 benchmark harness and pytest tests, and draft documentation. Every benchmark experiment and test run was executed locally, and all reported metrics in `RESEARCH.md` and `README.md` reflect actual measured outputs.

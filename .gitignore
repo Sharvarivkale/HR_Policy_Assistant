@@ -3,3 +3,6 @@ data/sample_qa.json
 __pycache__/
 .pytest_cache/
 .env
+.venv/
+vector_store/
+*.faiss

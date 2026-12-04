@@ -1,1 +1,7 @@
-pytest
+pytest>=8.0.0
+pypdf>=5.0.0
+sentence-transformers>=3.0.0
+faiss-cpu>=1.8.0
+scikit-learn>=1.5.0
+numpy>=1.26.0
+fpdf2>=2.8.0
