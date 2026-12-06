@@ -1,3 +1,4 @@
+# Core dependencies for Day 1/2/3 (Ollama / OpenAI-compatible HTTP client uses Python stdlib)
 pytest>=8.0.0
 pypdf>=5.0.0
 sentence-transformers>=3.0.0

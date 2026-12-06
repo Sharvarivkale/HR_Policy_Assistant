@@ -229,6 +229,16 @@ def test_reusable_on_unseen_custom_pdf_handbook(tmp_path: Path, monkeypatch: pyt
     pdf.output(str(custom_pdf))
 
     monkeypatch.setenv("HANDBOOK_PATH", str(custom_pdf))
+
+    def fake_chat(messages, **_kwargs):
+        user_msg = messages[-1]["content"]
+        if "22 days of paid sabbatical leave" in user_msg:
+            return "Employees who complete 5 years receive 22 days of paid sabbatical leave."
+        if "INR 1,800" in user_msg:
+            return "Staff receive a monthly metro and shuttle allowance of INR 1,800 reimbursed via payroll."
+        return "Please ask HR"
+
+    monkeypatch.setattr("assistant.llm.chat", fake_chat)
     res1 = answer("How many days of sabbatical leave do employees get after 5 years?")
     assert res1["section"] == "1.1 Annual Sabbatical Leave"
     assert "22" in res1["answer"]

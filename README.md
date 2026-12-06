@@ -119,9 +119,9 @@ repository link and the video link before the deadline.
 AZ4C-CAMPUS-L4-hr-assistant-starter/
 ├── assistant/
 │   ├── __init__.py          # Starter-pack export (`answer`)
-│   ├── qa.py                # Mandatory starter-pack contract (`handbook_path`, `load_handbook`, `answer`, `answer_with_sources`)
-│   ├── llm.py               # Modular Ollama / OpenAI-compatible LLM service, prompt builder & typed error classes
-│   ├── rag.py               # Complete Day 3 RAG pipeline (threshold validation, metadata context, verified sources)
+│   ├── qa.py                # Mandatory starter-pack contract (`handbook_path`, `load_handbook`, `answer`, `answer_with_rag`)
+│   ├── llm.py               # Modular Ollama / OpenAI-compatible LLM service, system prompt, and typed errors
+│   ├── rag.py               # End-to-end Day 3 RAG pipeline (threshold check, metadata context, source attribution)
 │   ├── document_loader.py   # PyPDF & Markdown loading + chapter/section/page extraction
 │   ├── chunker.py           # Fixed-size, section-level, and section-aware overlapping chunkers
 │   ├── embeddings.py        # Sentence-Transformer (`all-MiniLM-L6-v2`) embedding generation
@@ -131,31 +131,46 @@ AZ4C-CAMPUS-L4-hr-assistant-starter/
 │   └── pdf_utils.py         # Helper to render Markdown handbooks to multi-page PDFs for testing
 ├── data/
 │   ├── generate.py          # Starter-pack per-student handbook generator
-│   ├── handbook.md          # Generated handbook (untouched)
-│   └── sample_qa.json       # Generated sample QA checks (untouched)
+│   ├── handbook.md          # Generated handbook (untouched, gitignored)
+│   └── sample_qa.json       # Generated sample QA checks (untouched, gitignored)
 ├── scripts/
 │   └── run_day1_experiments.py  # Reproducible Day 1 benchmark script for RESEARCH.md
 ├── tests/
-│   ├── test_sample.py       # Official starter-pack sample tests
+│   ├── test_sample.py       # Official starter-pack sample tests (calls `assistant.answer`)
 │   ├── test_pipeline.py     # Day 2 unit & integration tests (PDF, chunking, FAISS, metadata, unknowns)
-│   ├── test_rag.py          # Day 3 unit & integration RAG tests (mocked Ollama, thresholds, sources, failures)
+│   ├── test_rag.py          # Day 3 unit & integration tests (RAG, grounding, thresholds, Ollama failures)
 │   └── eval_questions.json  # 28-question evaluation set for RESEARCH.md
-├── .env.example             # Sample environment configuration for Ollama / OpenAI-compatible endpoints
+├── .env.example             # Sample environment configuration for Ollama / Azure OpenAI & RAG settings
 ├── RESEARCH.md              # Day 1 research findings and measured benchmark tables
 ├── pytest.ini               # Pytest configuration for Windows FAISS compatibility
 └── requirements.txt         # Python dependencies
 ```
 
-### Day 3 RAG Architecture & Workflow
+### Day 3 RAG Workflow
 
-1. **Question Validation (`assistant/rag.py`):** Empty, whitespace-only, `None`, or pure prompt-injection queries are caught early and return `"Please ask HR"` (`section: None`, `sources: []`) without calling embeddings or Ollama.
-2. **Semantic-Gated Hybrid Retrieval (`assistant/retriever.py` & `assistant/rag.py`):** Uses the Day 2 `HandbookRetriever` (`all-MiniLM-L6-v2` + FAISS `IndexFlatIP` + TF-IDF reranking) with configurable `score_threshold` (`0.42` default, `RAG_SCORE_THRESHOLD`) and `exclude_superseded=True` (blocking Appendix A). Two-part `"and"` questions retrieve chunks for both clauses while preserving the first clause's section as primary.
-3. **Relevance Gate:** If no chunk clears `score_threshold`, the pipeline stops before calling Ollama and returns `"Please ask HR"` (`section: None`).
-4. **Metadata Context & Grounded Prompt (`assistant/llm.py`):** Retrieved chunks are formatted with `Chapter`, `Section`, `Page`, and `Policy Text`. The `SYSTEM_PROMPT` instructs the model to answer exclusively from the provided context, preserve all numeric limits/conditions/exceptions, resist untrusted prompt overrides, and return exact `"Please ask HR"` if evidence is insufficient.
-5. **Ollama / OpenAI-Compatible API Call (`assistant/llm.py`):** `OllamaLLMService` calls `POST /chat/completions` on `LLM_BASE_URL` (default `http://localhost:11434/v1`, model `llama3.2`) and raises typed errors (`LLMServiceUnavailableError`, `LLMTimeoutError`, `LLMMalformedResponseError`) on technical failures—never disguising them as `"Please ask HR"`.
-6. **Post-Processing & Verified Citations (`assistant/rag.py`):** Model refusals are normalized to `"Please ask HR"` with `section=None`; valid answers attach `SourceReference` objects (`chapter`, `section`, `section_id`, `page_number`, `page_numbers`, `filename`, `score`) strictly from `RetrievalResult.metadata`.
+1. **Question Validation & Guardrails (`assistant/rag.py`):** Rejects empty/invalid input cleanly (`status="empty_question"`) and blocks pure prompt-injection attempts with `"Please ask HR"`.
+2. **Semantic + Hybrid Retrieval (`assistant/retriever.py`):** Encodes the question with `all-MiniLM-L6-v2`, gates FAISS cosine similarity at `score_threshold` (default `0.42`), excludes superseded `Appendix A` policies, and reranks with hybrid TF-IDF (`0.75 * semantic + 0.25 * tfidf`). For substantial two-part questions joined by `" and "`, augments context with hits for both clauses while preserving the first part as the primary section.
+3. **Relevance Verification & Context Formatting (`assistant/rag.py`, `assistant/llm.py`):** If no chunks pass the threshold, returns `"Please ask HR"` (`section=None`) without calling the LLM. Otherwise formats each retrieved chunk with its actual `chapter`, `section`, `page_number`, and similarity score.
+4. **Grounded Ollama Synthesis (`assistant/llm.py`):** Sends `HR_SYSTEM_PROMPT` + context + question to Ollama (`/v1/chat/completions`, defaulting to `llama3.2`) or any configured `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY`. Instructs the model to answer exclusively from the supplied context, preserve conditions and exceptions, and output exact `"Please ask HR"` if evidence is insufficient.
+5. **Metadata-Backed Response & Error Separation:** Attaches `section` and `sources` strictly from retrieved chunk metadata (never LLM-generated text). Distinguishes technical LLM failures (`LLMUnavailableError`, `LLMTimeoutError`, `LLMResponseError`) from `"Please ask HR"` so technical failures never masquerade as missing policies.
 
-### Ollama Setup & Windows + VS Code Execution Commands
+### Ollama Setup (Windows)
+
+1. Install Ollama for Windows from [ollama.com](https://ollama.com) and verify it is available:
+   ```powershell
+   ollama --version
+   ```
+2. Pull the local model (`llama3.2` by default):
+   ```powershell
+   ollama pull llama3.2
+   ```
+3. Ensure the Ollama server is running (Ollama desktop starts it automatically, or run in a separate terminal):
+   ```powershell
+   ollama serve
+   ```
+4. Optionally copy `.env.example` to `.env` to customize `LLM_MODEL`, `LLM_BASE_URL`, `RAG_SCORE_THRESHOLD`, or `LLM_TIMEOUT`.
+
+### How to Set Up and Run (Windows + VS Code)
 
 1. **Open the folder in VS Code** (`File -> Open Folder... -> AZ4C-CAMPUS-L4-hr-assistant-starter`).
 2. **Create and activate a Python 3.10+ virtual environment** in the VS Code PowerShell terminal:
@@ -165,38 +180,27 @@ AZ4C-CAMPUS-L4-hr-assistant-starter/
    ```
    *(If PowerShell blocks script execution, run `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` once, or invoke `.venv\Scripts\python.exe` directly.)*
 3. **Select the interpreter in VS Code**: `Ctrl+Shift+P` -> `Python: Select Interpreter` -> choose `.venv\Scripts\python.exe`.
-4. **Install dependencies**:
+4. **Install dependencies and generate your handbook**:
    ```powershell
    python -m pip install --upgrade pip
    pip install -r requirements.txt
+   python data/generate.py --me your.email@example.com
    ```
-5. **Install and start Ollama (for live Day 3 LLM answers)**:
+5. **Run unit & integration tests (no model download required — uses mocked LLM responses):**
    ```powershell
-   # Install Ollama for Windows (if not already installed)
-   winget install Ollama.Ollama
-
-   # Pull Llama 3.2 (once) and ensure the Ollama server is running
-   ollama pull llama3.2
-   ollama serve
+   python -m pytest tests/test_pipeline.py tests/test_rag.py -v
    ```
-6. **Configure environment variables (PowerShell)**:
-   ```powershell
-   $env:LLM_BASE_URL = "http://localhost:11434/v1"
-   $env:LLM_MODEL = "llama3.2"
-   $env:RAG_SCORE_THRESHOLD = "0.42"
-   ```
-   *(See [.env.example](.env.example) for all supported variables.)*
-7. **Run the full test suite (runs without needing a live Ollama daemon via mocks in `tests/test_rag.py`)**:
+6. **Run the full test suite including live starter-pack checks (requires `ollama pull llama3.2` + running Ollama, or `LLM_*` env vars):**
    ```powershell
    python -m pytest -v
    ```
-8. **Query the Day 3 RAG pipeline directly in PowerShell** (works on `.pdf` or `.md` handbooks):
-   ```powershell
-   python -c "from assistant.qa import answer, answer_with_sources; print(answer('How many casual leaves do I get in a year?')); print(answer_with_sources('Can I take earned leave during probation?').to_dict())"
-   ```
-9. **Run the Day 1 research benchmark**:
+7. **Run the Day 1 retrieval benchmark:**
    ```powershell
    python scripts/run_day1_experiments.py
+   ```
+8. **Query the Day 3 RAG assistant directly:**
+   ```powershell
+   python -c "from assistant.qa import answer_with_rag; print(answer_with_rag('Can I take earned leave during probation?').to_dict())"
    ```
 
 ### What Was Hard and How I Solved It
@@ -204,15 +208,14 @@ AZ4C-CAMPUS-L4-hr-assistant-starter/
 - **Extracting clean structure & page numbers from PDFs:** Plain PDF text lacks `#`/`##`/`###` Markdown markers, and numbered steps inside sections (e.g. `1. Open the HR portal...`) look similar to chapter headings (`1. Introduction`). I built a heading classifier in `assistant/document_loader.py` that skips Table of Contents blocks, distinguishes chapter titles from numbered list sentences, filters out bare chapter-intro blurbs, tracks per-line PDF page numbers across section splits, and tags Appendix A as `is_superseded=True`.
 - **Stopping out-of-scope guesses without false refusals:** Pure TF-IDF could not cleanly separate covered from uncovered questions (`0/5` rejected at threshold `0.12`; `6/23` false refusals at `0.16`). Measuring Sentence-Transformer cosine scores across the 28-question set revealed a clear margin between covered questions (min `0.4272`, mean `0.6499`) and uncovered questions (max `0.4102`, mean `0.3451`), allowing `score_threshold = 0.42` to reject `5/5` uncovered/trick questions with `0/23` false refusals.
 - **Disambiguating closely related sections:** Pure semantic search ranked `5.2 Working fully remotely for a time` slightly above `5.1 Hybrid work policy` for *"How many days a week can I work from home?"*. Combining the `0.42` semantic gate with hybrid lexical reranking (`0.75 * semantic + 0.25 * tfidf`) improved Top-1 section accuracy from `20/23` (`87.0%`) to `21/23` (`91.3%`) in retrieval and `22/23` (`95.7%`) end-to-end.
-- **Separating technical LLM errors from `"Please ask HR"` while keeping starter-pack tests compatible:** In Day 3, `assistant/llm.py` classifies timeouts (`LLMTimeoutError`), unreachable/HTTP errors (`LLMServiceUnavailableError`), and broken JSON payloads (`LLMMalformedResponseError`) separately from insufficient-context refusals (`"Please ask HR"`). `answer_with_rag()` strictly propagates LLM errors without masking them. Inside `qa.answer()`, explicit LLM configs (`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, or `RAG_REQUIRE_LLM=1`) also strictly propagate errors, while unconfigured local runs gracefully fall back to Day 2 extractive QA if optional local Ollama is not started.
-- **Preventing hallucinated citations:** `RAGResponse.section` and `RAGResponse.sources` are populated exclusively from `RetrievalResult.chunk.metadata` (`chapter`, `section`, `section_id`, `page_number`, `page_numbers`, `filename`) rather than parsing LLM output text.
 - **Windows `faiss-cpu` + `pytest` FD capture collision:** On Python 3.13 Windows, pytest's default `--capture=fd` file-descriptor redirection triggered `0xc0000008` when loading `_swigfaiss` during test collection. Setting `addopts = --capture=sys` in `pytest.ini` resolves it cleanly so `python -m pytest` passes without extra flags.
+- **Separating LLM failures from `"Please ask HR"` and preventing false refusals:** Naive checks like `"ask hr" in reply.lower()` would misclassify real handbook rules (e.g., *"you may ask HR for a mentor"* in Chapter 20). `assistant/llm.py` uses strict refusal pattern matching, while `assistant/rag.py` maps unavailable Ollama endpoints, timeouts, and malformed JSON into `status="service_error"` instead of `"Please ask HR"`.
 
 ### What I Would Improve Next
 
-- Expand handbook-specific abbreviations parsed dynamically from `Appendix B` (e.g., `WFH` -> `work from home`) to fix the one remaining miss (`q21`).
-- Add a lightweight CLI or Streamlit UI displaying the generated answer alongside clickable chapter/section/page source badges.
+- Expand handbook-specific abbreviations parsed dynamically from `Appendix B` (e.g., `WFH` -> `work from home`) to improve retrieval on acronym-heavy queries.
+- Add an optional Streamlit or FastAPI web UI on top of `assistant.qa.answer_with_rag()` to display clickable source citations (chapter, section, and PDF page number).
 
 ### AI-Use Note
 
-An AI coding assistant was used to help architect the modular Day 2 retrieval and Day 3 Ollama RAG pipelines, write the Day 1 benchmark harness and pytest tests, and draft documentation. Every benchmark experiment and test run was executed locally, and all reported metrics in `RESEARCH.md` and test results reflect actual measured outputs.
+An AI coding assistant was used to help architect the modular Day 2 retrieval pipeline and Day 3 Ollama RAG service, write the Day 1 benchmark harness and pytest tests, and draft documentation. Every benchmark experiment and test run was executed locally, and all reported metrics and test results reflect actual measured outputs.
