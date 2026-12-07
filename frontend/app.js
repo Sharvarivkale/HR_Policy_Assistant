@@ -135,7 +135,7 @@
           ${payload.model ? `<span class="model-tag">Model: ${escapeHtml(payload.model)}</span>` : ""}
         </div>
         <div class="answer-body">${escapeHtml(payload.answer || "Could not reach the LLM service.")}</div>
-        <p class="ask-hr-note" style="margin-top:8px;color:#991b1b;">
+        <p class="error-note">
           Tip: Make sure Ollama is running (<code>ollama serve</code>) and the configured model is pulled.
         </p>
       `;
