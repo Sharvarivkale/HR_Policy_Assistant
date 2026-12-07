@@ -202,6 +202,11 @@ AZ4C-CAMPUS-L4-hr-assistant-starter/
    ```powershell
    python -c "from assistant.qa import answer_with_rag; print(answer_with_rag('Can I take earned leave during probation?').to_dict())"
    ```
+9. **Launch the integrated Web UI (HTML/CSS/JS frontend + Python backend):**
+   ```powershell
+   python app.py
+   ```
+   Then open `http://127.0.0.1:8000` in your browser (opens automatically unless `--no-browser` is passed).
 
 ### What Was Hard and How I Solved It
 

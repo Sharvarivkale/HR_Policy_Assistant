@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tarangini Softworks · HR Policy Assistant</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">HR</div>
+        <div>
+          <h1>Tarangini Softworks · HR Policy Assistant</h1>
+          <p class="subtitle">Answers strictly from the employee handbook — or directs you to HR.</p>
+        </div>
+      </div>
+
+      <div class="status-cluster">
+        <div id="handbook-pill" class="status-pill status-neutral">
+          <span class="dot"></span>
+          <span id="handbook-status-text">Checking handbook...</span>
+        </div>
+        <div id="llm-pill" class="status-pill status-neutral">
+          <span class="dot"></span>
+          <span id="llm-status-text">Checking LLM...</span>
+        </div>
+        <button id="clear-btn" type="button" class="btn-ghost" title="Clear conversation">
+          Clear Q&amp;A
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar" aria-label="Sample HR Queries">
+        <div class="sidebar-header">
+          <h2>Quick Questions</h2>
+          <p>Search sample Q&amp;A or ask any question in the main panel.</p>
+        </div>
+
+        <div class="filter-box">
+          <label for="sample-filter" class="sr-only">Search sample questions</label>
+          <input
+            id="sample-filter"
+            type="search"
+            placeholder="Filter sample queries..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div id="sample-list" class="sample-list" role="list"></div>
+
+        <div id="sample-empty-fallback" class="sample-empty hidden">
+          <p>No sample matches "<span id="sample-filter-term"></span>".</p>
+          <button id="ask-filtered-btn" type="button" class="btn-secondary">
+            Ask HR Assistant this query
+          </button>
+        </div>
+
+        <div class="sidebar-footer">
+          <h3>Try an Out-of-Scope Query</h3>
+          <button
+            type="button"
+            class="sample-chip out-of-scope"
+            data-question="Does the company pay for my gym?"
+          >
+            Does the company pay for my gym?
+          </button>
+        </div>
+      </aside>
+
+      <section class="qa-panel" aria-label="Query and Answer Workspace">
+        <div id="qa-feed" class="qa-feed" aria-live="polite">
+          <div id="welcome-card" class="welcome-card">
+            <div class="welcome-icon" aria-hidden="true">?</div>
+            <h2>Ask an HR Policy Question</h2>
+            <p>
+              Enter your query below. I retrieve relevant sections from the employee handbook
+              and cite the exact section used. If the handbook does not cover your question,
+              I will tell you <strong>Please ask HR</strong> instead of guessing.
+            </p>
+            <div class="welcome-rules">
+              <span class="rule-tag">Handbook-only answers</span>
+              <span class="rule-tag">Verified section citations</span>
+              <span class="rule-tag">No guessing · Ask HR fallback</span>
+            </div>
+          </div>
+        </div>
+
+        <form id="ask-form" class="composer" novalidate>
+          <div id="input-alert" class="input-alert hidden" role="alert">
+            No query provided. Please enter your HR question below to get an answer.
+          </div>
+
+          <div class="composer-row">
+            <label for="question-input" class="sr-only">Your HR question</label>
+            <textarea
+              id="question-input"
+              name="question"
+              rows="2"
+              placeholder="Type your HR question here (e.g., How many earned leaves do I get?)..."
+              maxlength="1000"
+            ></textarea>
+            <button id="ask-btn" type="submit" class="btn-primary">
+              <span id="ask-btn-label">Ask</span>
+            </button>
+          </div>
+
+          <div class="composer-hint">
+            <span>Press <kbd>Enter</kbd> to submit · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</span>
+            <span id="char-count">0 / 1000</span>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
