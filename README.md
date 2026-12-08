@@ -358,7 +358,6 @@ I reviewed the implementation, executed the experiments and tests locally, and v
 Information Technology Engineering | 2027 Graduate
 
 - GitHub: [Sharvarivkale](https://github.com/Sharvarivkale)
-- LinkedIn: [Sharvari Kale](https://www.linkedin.com/in/sharvari-kale-6459232a9/)
 
 ---
 
