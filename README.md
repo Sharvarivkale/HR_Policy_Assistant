@@ -1,3 +1,5 @@
+<img width="1415" height="705" alt="Screenshot 2026-12-07 223803" src="https://github.com/user-attachments/assets/dd45e05d-7dcc-468b-bfd3-1271e3a0c45c" />
+<img width="1472" height="713" alt="Screenshot 2026-12-07 223739" src="https://github.com/user-attachments/assets/4fd58855-beb5-4380-a647-2e58418b0440" />
 **##HR Policy Assistant – AI-Powered RAG System**
 
 An intelligent HR handbook question-answering system built using Retrieval-Augmented Generation (RAG). It retrieves relevant information from HR policy documents and generates accurate, context-aware answers with chapter and section references.
