@@ -1,15 +1,14 @@
-# AZ4C Campus Assignment, Level 4: HR policy assistant
+**##HR Policy Assistant – AI-Powered RAG System**
 
-Welcome. This is the level 4 problem in AZ4C's campus drive. It should take **about 15 to 20 hours**, and you have
-**4 days** to submit it. You only need free tools: Python 3.10 or newer, Git and a GitHub account. A free local
-model (Ollama) is optional.
+An intelligent HR handbook question-answering system built using Retrieval-Augmented Generation (RAG). It retrieves relevant information from HR policy documents and generates accurate, context-aware answers with chapter and section references.
 
-Level 4 is hard on purpose. **An unfinished solution with clear reasoning can score more than a finished level 1.**
-If you run out of time, stop, and write down what works, what doesn't, and what you would do next.
+🚀 Project Links
 
-> **Keep the `assistant` folder and its function names as they are.** Our hidden tests run your code through
-> them, so a renamed or moved folder can't be graded. Add your own files and modules around them. We grade
-> one problem: if you started another level first, delete that level's folder before you hand in.
+Live Project: Try the Live Demo
+
+Project Presentation: https://docs.google.com/presentation/d/1rUXFAadx-pEbKIXfQ-xzAML5j_1TC9AN/edit?usp=drive_link&ouid=118313886643874678534&rtpof=true&sd=true
+
+GitHub Repository: (https://github.com/Sharvarivkale/HR_Policy_Assistant/)
 
 ## The business problem
 
