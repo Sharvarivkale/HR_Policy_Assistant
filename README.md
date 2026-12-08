@@ -283,8 +283,9 @@ Create a `.env` file using `.env.example` and configure:
 
 ```env
 LLM_BASE_URL=http://localhost
-
+```
 
 <img width="1415" height="705" alt="Screenshot 2026-12-07 223803" src="https://github.com/user-attachments/assets/7309bc11-c79d-440b-9226-566e8252c0c1" />
 <img width="1472" height="713" alt="Screenshot 2026-12-07 223739" src="https://github.com/user-attachments/assets/a83176cb-8f4a-4bf4-8e7c-6ad94e160387" />
+
 
